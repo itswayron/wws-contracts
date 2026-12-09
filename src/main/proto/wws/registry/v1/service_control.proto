@@ -1,0 +1,56 @@
+syntax = "proto3";
+
+package wws.registry.v1;
+
+option java_multiple_files = true;
+option java_package = "dev.wayron.wws.contracts.registry.v1";
+option java_outer_classname = "ServiceControlProto";
+
+// Control-plane RPCs invoked by downstream WWS microservices (Auth, Mail, Files, etc.)
+// authenticated via gRPC metadata header: `wws-service-key`.
+service ServiceControlService {
+  // Idempotently synchronizes service metadata, gRPC endpoint, and declared capabilities on boot.
+  rpc SyncCapabilities(SyncCapabilitiesRequest) returns (SyncCapabilitiesResponse);
+
+  // Bidirectional presence stream. Opening the stream marks the service ONLINE;
+  // closing/dropping the last active instance stream transitions the service to OFFLINE.
+  rpc Heartbeat(stream HeartbeatRequest) returns (stream HeartbeatResponse);
+}
+
+message Capability {
+  string name = 1;
+  string description = 2;
+}
+
+message SyncCapabilitiesRequest {
+  string version = 1;
+  string health_endpoint = 2;
+  string internal_grpc_uri = 3;
+  repeated Capability capabilities = 4;
+}
+
+message SyncCapabilitiesResponse {
+  string service_id = 1;
+  string service_name = 2;
+  int32 synced_capabilities_count = 3;
+}
+
+enum InstanceStatus {
+  INSTANCE_STATUS_UNSPECIFIED = 0;
+  INSTANCE_STATUS_ONLINE = 1;
+  INSTANCE_STATUS_DEGRADED = 2;
+  INSTANCE_STATUS_DRAINING = 3;
+}
+
+message HeartbeatRequest {
+  string instance_id = 1;
+  InstanceStatus status = 2;
+  int64 uptime_seconds = 3;
+  string version = 4;
+}
+
+message HeartbeatResponse {
+  bool acknowledged = 1;
+  int64 server_timestamp_epoch_ms = 2;
+  int32 next_interval_seconds = 3;
+}

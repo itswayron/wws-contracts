@@ -1,0 +1,69 @@
+syntax = "proto3";
+
+package wws.registry.v1;
+
+option java_multiple_files = true;
+option java_package = "dev.wayron.wws.contracts.registry.v1";
+option java_outer_classname = "GatewayControlProto";
+
+// Control-plane RPCs invoked by WWS Gateway authenticated via `wws-service-key`.
+service GatewayControlService {
+  // Fetches active service routes (REST + optional gRPC), rate limit policies, and global settings.
+  rpc GetGatewayConfig(GetGatewayConfigRequest) returns (GetGatewayConfigResponse);
+
+  // Resolves an external WWS-Application-Key into its authenticated tenant/application context.
+  rpc ResolveApiKey(ResolveApiKeyRequest) returns (ResolveApiKeyResponse);
+}
+
+message GetGatewayConfigRequest {}
+
+message GatewayService {
+  string id = 1;
+  string name = 2;
+  string external_host = 3;
+  string internal_uri = 4;
+  string health_endpoint = 5;
+  string status = 6;
+  repeated string capabilities = 7;
+  string internal_grpc_uri = 8;
+}
+
+message RateLimitPolicy {
+  string id = 1;
+  string target_type = 2;
+  string target_id = 3;
+  int32 replenish_rate = 4;
+  int32 burst_capacity = 5;
+  int32 requested_tokens = 6;
+}
+
+message GatewaySettings {
+  string id = 1;
+  int32 default_replenish_rate = 2;
+  int32 default_burst_capacity = 3;
+  int32 default_requested_tokens = 4;
+  bool rate_limiting_enabled = 5;
+  int32 connect_timeout_millis = 6;
+  int32 response_timeout_millis = 7;
+  bool audit_logging_enabled = 8;
+  bool metrics_enabled = 9;
+  bool maintenance_mode = 10;
+}
+
+message GetGatewayConfigResponse {
+  repeated GatewayService services = 1;
+  repeated RateLimitPolicy rate_limits = 2;
+  optional GatewaySettings settings = 3;
+}
+
+message ResolveApiKeyRequest {
+  string raw_key = 1;
+}
+
+message ResolveApiKeyResponse {
+  string application_id = 1;
+  string application_name = 2;
+  string tenant_id = 3;
+  repeated string permissions = 4;
+  optional string rate_limit_id = 5;
+}
